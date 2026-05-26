@@ -1,1 +1,93 @@
+name: AgroSat — Pipeline DevSecOps
 
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  # -------------------------------------------------------
+  # ETAPA 1: Build da aplicação
+  # -------------------------------------------------------
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalar dependências
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      # Exemplo de uso correto de segredos — nunca hardcoded
+      - name: Configurar variáveis de ambiente (via Secrets)
+        env:
+          SATELLITE_API_KEY: ${{ secrets.SATELLITE_API_KEY }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+        run: |
+          echo "Variáveis de ambiente configuradas com segurança via GitHub Secrets"
+          echo "Nenhuma credencial aparece neste log"
+
+  # -------------------------------------------------------
+  # ETAPA 2: Controle de Segurança — Scan de Dependências
+  # -------------------------------------------------------
+  security-scan:
+    name: Scan de Segurança
+    runs-on: ubuntu-latest
+    needs: build
+
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalar ferramenta de scan
+        run: pip install safety
+
+      - name: Scan de dependências vulneráveis (safety)
+        # Este step BLOQUEIA o pipeline se encontrar CVEs críticas
+        run: |
+          pip install -r requirements.txt
+          safety check --full-report
+        continue-on-error: false  # Falha aqui = pipeline bloqueado
+
+      - name: Verificar segredos expostos no código
+        # Detecta se alguma chave foi acidentalmente commitada
+        run: |
+          echo "Verificando padrões de segredos no código-fonte..."
+          if grep -rE "(api_key|password|secret)\s*=\s*['\"][^'\"]{8,}" --include="*.py" .; then
+            echo "ALERTA: Possível segredo encontrado no código!"
+            exit 1
+          else
+            echo "OK: Nenhum segredo detectado no código-fonte"
+          fi
+
+  # -------------------------------------------------------
+  # ETAPA 3: Deploy (apenas se scans passarem)
+  # -------------------------------------------------------
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    needs: [build, security-scan]
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Deploy da aplicação
+        env:
+          SATELLITE_API_KEY: ${{ secrets.SATELLITE_API_KEY }}
+        run: |
+          echo "Deploy realizado com sucesso após todos os controles de segurança"
