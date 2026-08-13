@@ -65,7 +65,7 @@ agrosat-devsecops/
 | Dependências inseguras | Exploração de CVEs conhecidas | Scan automatizado no CI |
 | Falta de monitoramento | Ataques não detectados | Logs e alertas no pipeline |
 | Permissões excessivas | Escalonamento de privilégios | Princípio do menor privilégio |
-| Imagem de container vulnerável | Comprometimento do ambiente | Scan de imagem no CI |
+| Imagem de container vulnerável | Comprometimento dos ambientes | Scan de imagem no CI |
 
 ---
 
