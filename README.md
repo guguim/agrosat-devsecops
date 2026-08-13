@@ -1,7 +1,7 @@
 #  AgroSat — DevSecOps Module
 
 **Global Solution 2026 — FIAP | Engenharia de Software**  
-**Disciplina:** Cibersegurança  
+**Disciplina:** CyberSecurity  
 **Tema:** Segurança Cibernética em Soluções Baseadas no Ecossistema Espacial
 
 ---
